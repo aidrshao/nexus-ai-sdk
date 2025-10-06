@@ -155,15 +155,15 @@ response = client.text.generate(
 
 ```python
 # 示例1: 使用默认模型（推荐）
-image = client.image.generate(
+image = client.images.generate(
     prompt="一个科技感的背景图，蓝色调，简洁现代",
     aspect_ratio="16:9"
     # model 参数可省略，默认使用 doubao-seedream-4-0-250828
 )
-print(f"图片URL: {image.url}")
+print(f"图片URL: {image.image_url}")
 
 # 示例2: 明确指定模型
-image = client.image.generate(
+image = client.images.generate(
     prompt="专业商务人士头像，正面照，白色背景",
     model="doubao-seedream-4-0-250828",
     aspect_ratio="1:1",
@@ -171,7 +171,7 @@ image = client.image.generate(
 )
 
 # 示例3: 批量生成（员工头像矩阵）
-images = client.image.generate(
+images = client.images.generate(
     prompt="专业商务人士头像，正面照，白色背景，多样化人物",
     model="doubao-seedream-4-0-250828",
     aspect_ratio="1:1",

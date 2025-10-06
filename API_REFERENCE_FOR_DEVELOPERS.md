@@ -138,15 +138,15 @@ response = client.text.generate(
 **Usage Example**:
 ```python
 # Single image (uses default model)
-image = client.image.generate(
+image = client.images.generate(
     prompt="A professional business headshot, white background",
     aspect_ratio="1:1",
     num_images=1
 )
-print(f"Image URL: {image.url}")
+print(f"Image URL: {image.image_url}")
 
 # With explicit model selection
-image = client.image.generate(
+image = client.images.generate(
     prompt="A professional business headshot, white background",
     model="doubao-seedream-4-0-250828",  # 默认推荐模型
     aspect_ratio="1:1",
@@ -154,7 +154,7 @@ image = client.image.generate(
 )
 
 # Batch generation (e.g., for employee matrix)
-images = client.image.generate(
+images = client.images.generate(
     prompt="Professional headshot, neutral background, diverse person",
     model="doubao-seedream-4-0-250828",
     aspect_ratio="1:1",
@@ -220,11 +220,11 @@ print()  # New line after streaming
 
 ### 2. Image Generation
 
-#### `client.image.generate()`
+#### `client.images.generate()`
 
 **Parameters**:
 ```python
-image = client.image.generate(
+image = client.images.generate(
     prompt=str,                              # Required: image description
     model="doubao-seedream-4-0-250828",      # Optional, default model
     aspect_ratio="16:9",                     # Required: one of the supported ratios

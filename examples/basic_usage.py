@@ -79,12 +79,12 @@ def main():
     print("\n=== Example 4: Image Generation ===")
     try:
         print("Generating image (this may take a while)...")
-        image = client.image.generate(
+        image = client.images.generate(
             prompt="A beautiful sunset over mountains, digital art",
             model="doubao-seedream-4-0-250828",  # Default recommended model
             aspect_ratio="1:1",
         )
-        print(f"Image generated: {image.url}")
+        print(f"Image generated: {image.image_url}")
         print(f"Dimensions: {image.width}x{image.height}")
     except Exception as e:
         print(f"Error: {e}")

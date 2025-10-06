@@ -149,17 +149,17 @@ for message in history:
 
 ```python
 # Simple mode
-image = client.image.generate("A futuristic city")
-print(image.url)
+image = client.images.generate("A futuristic city")
+print(image.image_url)
 
 # With options
-image = client.image.generate(
+image = client.images.generate(
     prompt="A sunset over mountains, digital art",
     model="doubao-seedream-4-0-250828",  # Default recommended model (ByteDance Doubao)
     aspect_ratio="16:9",                  # Use ratio instead of pixel size
     num_images=1
 )
-print(f"Image: {image.url}")
+print(f"Image: {image.image_url}")
 
 # Supported aspect ratios: "1:1", "16:9", "9:16", "4:3", "3:4", "21:9"
 # Image models: "doubao-seedream-4-0-250828" (default), "gemini-2.5-flash-image" (alternative)

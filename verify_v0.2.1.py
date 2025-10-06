@@ -48,13 +48,13 @@ def verify_image_generation():
         print("比例: 1:1")
 
         # SDK会自动处理任务轮询！
-        image = client.image.generate(
+        image = client.images.generate(
             prompt="一个简单的测试图片",
             aspect_ratio="1:1"
         )
 
         print("\n✅ 图片生成成功！")
-        print(f"图片URL: {image.url}")
+        print(f"图片URL: {image.image_url}")
         print(f"图片尺寸: {image.width}x{image.height}")
 
         print("\n" + "=" * 60)
@@ -62,7 +62,7 @@ def verify_image_generation():
         print("=" * 60)
         print("✅ SDK已自动处理任务轮询")
         print("✅ 你不需要自己实现轮询系统")
-        print("✅ 只需调用 client.image.generate() 即可")
+        print("✅ 只需调用 client.images.generate() 即可")
         print("=" * 60)
 
         return True
@@ -83,7 +83,7 @@ def verify_batch_generation():
         print("\n正在批量生成3张图片...")
 
         # 批量生成
-        images = client.image.generate(
+        images = client.images.generate(
             prompt="测试图片",
             aspect_ratio="1:1",
             num_images=3
