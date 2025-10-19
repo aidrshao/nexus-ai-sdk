@@ -1,19 +1,19 @@
 # Nexus AI SDK - Complete API Reference for Application Developers
 
 **Package**: `keystone-ai` (import as `nexusai`)
-**Version**: 0.2.1a1 (Alpha)
-**Last Updated**: 2025-10-06
+**Version**: 0.2.1 (Stable Release)
+**Last Updated**: 2025-10-07
 
 ---
 
 ## 📦 Installation
 
 ```bash
-# Install alpha version (required --pre flag)
-pip install keystone-ai --pre
+# Install stable version
+pip install keystone-ai
 
 # Or use specific version
-pip install keystone-ai==0.2.1a1 --pre
+pip install keystone-ai==0.2.1
 
 # Verify installation
 python -c "import nexusai; print(nexusai.__version__)"
@@ -22,10 +22,10 @@ python -c "import nexusai; print(nexusai.__version__)"
 **国内镜像加速**：
 ```bash
 # 清华镜像
-pip install keystone-ai --pre -i https://pypi.tuna.tsinghua.edu.cn/simple
+pip install keystone-ai -i https://pypi.tuna.tsinghua.edu.cn/simple
 
 # 阿里云镜像
-pip install keystone-ai --pre -i https://mirrors.aliyun.com/pypi/simple/
+pip install keystone-ai -i https://mirrors.aliyun.com/pypi/simple/
 ```
 
 ---
@@ -346,36 +346,107 @@ print(f"Knowledge Base ID: {kb.kb_id}")
 
 #### `client.knowledge_bases.upload_document()`
 
-**Upload and Process Document**:
+⚠️ **Important**: Document processing is **asynchronous**. The API returns immediately with a `Task` object. Document processing happens in the background (10-60 seconds).
+
+**What you get immediately**:
+- `task.task_id` - Use this to poll for processing status
+- `task.status` - Initial status: `"queued"` or `"pending"`
+
+**What you DON'T get immediately**:
+- ❌ `doc_id` - Not available until processing completes
+- ❌ Document details - Not available until processing completes
+
+**Method 1: Poll Task Status (Recommended)**:
 ```python
-# Single-step upload
+import time
+
+# Upload document
 task = client.knowledge_bases.upload_document(
     kb_id=kb.kb_id,
     file="employee_handbook.pdf"
 )
+print(f"Task ID: {task.task_id}")
 
-# Wait for processing
-import time
+# Poll for completion
 while True:
-    status = client.tasks.get(task.task_id)
-    if status.status == "completed":
-        print("Document processed!")
+    # Query task status (using internal client)
+    status = client._internal_client.request("GET", f"/tasks/{task.task_id}")
+
+    if status["status"] == "completed":
+        # Get doc_id from task output
+        doc_id = status["output"]["doc_id"]
+        print(f"✅ Document processed: {doc_id}")
+        print(f"   Chunks: {status['output']['chunk_count']}")
         break
-    elif status.status == "failed":
-        print(f"Failed: {status.error}")
+
+    elif status["status"] == "failed":
+        error = status["error"]["message"]
+        print(f"❌ Processing failed: {error}")
         break
+
+    print(f"⏳ Status: {status['status']}...")
     time.sleep(2)
 ```
 
-**Reuse Files Across Knowledge Bases**:
+**Method 2: Query Document List**:
 ```python
-# Upload once
+# Upload document
+task = client.knowledge_bases.upload_document(
+    kb_id=kb.kb_id,
+    file="policy.pdf"
+)
+
+# Wait for processing
+import time
+time.sleep(10)
+
+# List documents to get doc_id
+docs = client.knowledge_bases.list_documents(kb_id=kb.kb_id)
+if docs:
+    latest_doc = docs[-1]  # Most recent document
+    print(f"Document ID: {latest_doc.doc_id}")
+    print(f"Status: {latest_doc.processing_status}")
+    print(f"Chunks: {latest_doc.chunk_count}")
+```
+
+**Method 3: Reuse Files Across Knowledge Bases**:
+```python
+# Upload file once
 file_meta = client.files.upload("shared_policy.pdf")
 
-# Add to multiple knowledge bases
-client.knowledge_bases.add_document("kb_sales", file_meta.file_id)
-client.knowledge_bases.add_document("kb_support", file_meta.file_id)
-client.knowledge_bases.add_document("kb_hr", file_meta.file_id)
+# Add to multiple knowledge bases (all return Task objects)
+task1 = client.knowledge_bases.add_document("kb_sales", file_meta.file_id)
+task2 = client.knowledge_bases.add_document("kb_support", file_meta.file_id)
+task3 = client.knowledge_bases.add_document("kb_hr", file_meta.file_id)
+
+# Each returns a task_id for independent tracking
+print(f"Sales KB task: {task1.task_id}")
+print(f"Support KB task: {task2.task_id}")
+print(f"HR KB task: {task3.task_id}")
+```
+
+**Production Best Practice**:
+```python
+async def upload_and_wait(kb_id: str, file_path: str, timeout: int = 60):
+    """Upload document and wait for processing completion"""
+
+    # Submit document
+    task = client.knowledge_bases.upload_document(kb_id=kb_id, file=file_path)
+    task_id = task.task_id
+
+    # Poll with timeout
+    start_time = time.time()
+    while time.time() - start_time < timeout:
+        status = client._internal_client.request("GET", f"/tasks/{task_id}")
+
+        if status["status"] == "completed":
+            return status["output"]["doc_id"]
+        elif status["status"] == "failed":
+            raise Exception(f"Processing failed: {status['error']}")
+
+        await asyncio.sleep(2)
+
+    raise TimeoutError(f"Document processing timeout after {timeout}s")
 ```
 
 ---

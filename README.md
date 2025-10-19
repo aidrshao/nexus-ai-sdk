@@ -1,12 +1,12 @@
 # Nexus AI Python SDK
 
 [![Python Version](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
-[![PyPI version](https://img.shields.io/badge/pypi-v0.2.1-blue.svg)](https://pypi.org/project/keystone-ai/)
+[![PyPI version](https://img.shields.io/badge/pypi-v0.2.2-blue.svg)](https://pypi.org/project/keystone-ai/)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 Official Python SDK for [Nexus AI](https://nexus-ai.juncai-ai.com) - A unified AI capabilities platform.
 
-## 🎉 Stable Release v0.2.1
+## 🎉 Stable Release v0.2.2
 
 **Production Ready** - 95.2% test pass rate with 100% P0 core features passing.
 
@@ -179,40 +179,124 @@ transcription = client.audio.transcribe(
 print(transcription.text)
 ```
 
-### 8. Knowledge Base & RAG
+### 8. Knowledge Base & RAG (检索增强生成)
+
+#### Step 1: Create Knowledge Base with Custom Configuration
 
 ```python
-# Create knowledge base
+# Create knowledge base with custom chunking and embedding settings
 kb = client.knowledge_bases.create(
     name="Company Docs",
-    description="Internal documentation"
+    description="Internal documentation",
+    embedding_model="BAAI/bge-base-zh-v1.5",  # 向量化模型 (default)
+    chunk_size=1000,           # 文档切片大小（字符数）
+    chunk_overlap=200          # 切片重叠大小（字符数）
 )
+print(f"Knowledge Base ID: {kb.kb_id}")
+```
 
-# Upload documents (uses unified file architecture internally)
+**Configuration Parameters**:
+- `embedding_model`: Embedding model for vectorization (default: `BAAI/bge-base-zh-v1.5`)
+- `chunk_size`: Document chunk size in characters (default: 1000)
+- `chunk_overlap`: Overlap between chunks in characters (default: 200)
+
+#### Step 2: Upload Documents (Asynchronous Processing)
+
+```python
+import time
+
+# Upload document
 task = client.knowledge_bases.upload_document(
     kb_id=kb.kb_id,
-    file="policy.pdf"
+    file="company_policy.pdf"
 )
 
-# Or use two-step process for file reuse
-file_meta = client.files.upload("policy.pdf")
-task = client.knowledge_bases.add_document(kb.kb_id, file_meta.file_id)
-# Same file can be added to multiple knowledge bases!
+# ⚠️ Important: Document processing is asynchronous (10-60 seconds)
+# The task object contains task_id but NOT doc_id
+print(f"Document submitted. Task ID: {task.task_id}")
 
-# Search
+# Wait for processing to complete
+timeout = 60
+start_time = time.time()
+while time.time() - start_time < timeout:
+    status = client._internal_client.request("GET", f"/tasks/{task.task_id}")
+
+    if status["status"] == "completed":
+        doc_id = status["output"]["doc_id"]
+        chunk_count = status["output"]["chunk_count"]
+        print(f"✅ Document processed successfully!")
+        print(f"   Document ID: {doc_id}")
+        print(f"   Chunks created: {chunk_count}")
+        break
+    elif status["status"] == "failed":
+        print(f"❌ Processing failed: {status['error']['message']}")
+        break
+
+    print(f"⏳ Status: {status['status']}...")
+    time.sleep(2)
+```
+
+**Alternative: File Reuse Across Knowledge Bases**
+
+```python
+# Upload file once
+file_meta = client.files.upload("shared_policy.pdf")
+
+# Add to multiple knowledge bases
+task1 = client.knowledge_bases.add_document(kb_sales.kb_id, file_meta.file_id)
+task2 = client.knowledge_bases.add_document(kb_support.kb_id, file_meta.file_id)
+task3 = client.knowledge_bases.add_document(kb_hr.kb_id, file_meta.file_id)
+```
+
+#### Step 3: Semantic Search
+
+```python
+# Search for relevant content
 results = client.knowledge_bases.search(
     query="What is the vacation policy?",
     knowledge_base_ids=[kb.kb_id],
-    top_k=3
+    top_k=3,                    # Return top 3 most relevant chunks
+    similarity_threshold=0.7    # Minimum similarity score (0-1)
 )
 
-# Use results for RAG
-context = "\n\n".join([r.content for r in results.results])
-answer = client.text.generate(
-    prompt=f"Based on this context:\n{context}\n\nQuestion: What is the vacation policy?"
-)
-print(answer.text)
+# Display search results
+print(f"Found {results.total_results} results:")
+for result in results.results:
+    print(f"\n📄 Score: {result.similarity_score:.2f}")
+    print(f"   Content: {result.content[:100]}...")
+    print(f"   Source: {result.metadata.get('filename', 'Unknown')}")
 ```
+
+**Search Parameters**:
+- `query`: Search query text
+- `knowledge_base_ids`: List of KB IDs to search
+- `top_k`: Number of results to return (default: 5)
+- `similarity_threshold`: Minimum similarity score, 0-1 (default: 0.7)
+
+#### Step 4: RAG Generation (Retrieval + Generation)
+
+```python
+# Combine retrieved context with text generation
+context = "\n\n".join([r.content for r in results.results])
+
+# Generate answer based on retrieved context
+answer = client.text.generate(
+    prompt=f"""Based on the following context, answer the question accurately.
+
+Context:
+{context}
+
+Question: What is the vacation policy?
+
+Answer:""",
+    model="gpt-5-mini",        # Recommended for RAG
+    temperature=0.3            # Lower temperature for more accurate answers
+)
+
+print(f"\n🤖 Answer:\n{answer.text}")
+```
+
+**📖 Complete Guide**: See [Knowledge Base Async Guide](KNOWLEDGE_BASE_ASYNC_GUIDE.md) for detailed async processing patterns, error handling, and production best practices.
 
 ## Configuration
 
@@ -292,11 +376,12 @@ with NexusAIClient() as client:
 
 ## 📚 Complete Documentation
 
-**📖 [Complete Documentation Index](https://github.com/aidrshao/nexus-ai-sdk/blob/main/DOCUMENTATION.md)** - All documentation in one place
+**📖 [Complete Documentation Index](https://github.com/aidrshao/nexus-ai-sdk/blob/main/docs/internal/DOCUMENTATION.md)** - All documentation in one place
 
 ### Quick Links
 - **[Quick Start Guide](https://github.com/aidrshao/nexus-ai-sdk/blob/main/QUICKSTART_GUIDE.md)** - 5-minute tutorial to get started
 - **[API Reference for Developers](https://github.com/aidrshao/nexus-ai-sdk/blob/main/API_REFERENCE_FOR_DEVELOPERS.md)** - Complete API documentation
+- **[Knowledge Base Async Guide](https://github.com/aidrshao/nexus-ai-sdk/blob/main/KNOWLEDGE_BASE_ASYNC_GUIDE.md)** 🆕 - Complete guide for async document processing
 - **[Application Developer FAQ](https://github.com/aidrshao/nexus-ai-sdk/blob/main/APPLICATION_DEVELOPER_RESPONSE.md)** - Common questions answered
 - **[Error Handling Guide](https://github.com/aidrshao/nexus-ai-sdk/blob/main/ERROR_HANDLING_QUICK_REFERENCE.md)** - Best practices for error handling
 - **[Model Selection Guide](https://github.com/aidrshao/nexus-ai-sdk/blob/main/MODEL_UPDATE_SUMMARY.md)** - Choosing the right model
@@ -348,13 +433,47 @@ If you find this project helpful, please consider giving it a ⭐ on [GitHub](ht
 
 ## Changelog
 
-### v0.1.0 (2025-10-04)
+### v0.2.2 (2025-10-07) - Documentation Enhancement
 
-- Initial release
+**Focus**: Comprehensive documentation for async knowledge base processing
+
+- 📚 Added [Knowledge Base Async Guide](KNOWLEDGE_BASE_ASYNC_GUIDE.md) - 13,000+ word comprehensive guide
+  - 3 async processing implementation methods
+  - Task status flow and error handling
+  - Performance optimization best practices
+  - Production-ready patterns
+- 📖 Enhanced API documentation with detailed async workflow
+- 🐛 Fixed documentation inconsistencies and version numbers
+- ✅ 100% Knowledge Base RAG tests passing (6/6)
+
+### v0.2.1 (2025-10-06) - Stable Release
+
+**First Production-Ready Release** - 95.2% test pass rate
+
+- 🎉 First stable release on PyPI as `keystone-ai`
+- ✅ All P0 core features passing (100%)
+- 🔄 6 text models + 2 image models supported
+- 🧠 Full RAG capabilities with semantic search
+- 📡 Real-time streaming support
+- 💬 Session management with context
+- 🎨 Multi-modal support (text, images, audio)
+
+### v0.2.0 (2025-10-04) - Messages Format Support
+
+- ✨ Messages format for multi-turn conversations
+- ✨ File list API with pagination
+- 🐛 Fixed streaming functionality
+- 🐛 UTF-8 encoding improvements
+
+### v0.1.0 (2025-10-04) - Initial Release
+
+- Initial alpha release
 - Text generation (sync, async, streaming)
-- Image generation
+- Image generation with task polling
 - Session management
-- Audio processing (ASR/TTS)
+- Audio processing (ASR)
 - Knowledge base management
 - File upload system
 - Full type hints with Pydantic
+
+**For detailed changelog**, see [CHANGELOG.md](CHANGELOG.md)

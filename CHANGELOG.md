@@ -5,6 +5,69 @@ All notable changes to the Nexus AI Python SDK will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.2] - 2025-10-07
+
+### 📚 Documentation
+
+#### Added
+- **[KNOWLEDGE_BASE_ASYNC_GUIDE.md](KNOWLEDGE_BASE_ASYNC_GUIDE.md)** - Comprehensive guide for async document processing (13,000+ words)
+  - Detailed explanation of async processing mechanism
+  - 3 implementation methods with complete code examples
+  - Task status flow and error handling
+  - Performance optimization best practices
+  - Production-ready patterns
+
+- **[DEVELOPER_PLATFORM_FIX_GUIDE.md](DEVELOPER_PLATFORM_FIX_GUIDE.md)** - Quick fix guide for platform developers
+  - Step-by-step fix instructions
+  - Code modification examples
+  - Verification checklist
+  - Deployment guidelines
+
+- **[API_DOCUMENTATION_ALIGNMENT_REPORT.md](API_DOCUMENTATION_ALIGNMENT_REPORT.md)** - Cross-team documentation alignment report
+  - 100% alignment verification between SDK and backend API
+  - Detailed field-by-field comparison
+  - Response model structure validation
+
+#### Updated
+- **[API_REFERENCE_FOR_DEVELOPERS.md](API_REFERENCE_FOR_DEVELOPERS.md)** - Enhanced async processing documentation
+  - Added detailed async workflow explanation
+  - Updated version from 0.2.1a1 to 0.2.1 (stable)
+  - Removed `--pre` flag from installation commands
+  - Added 3 methods for obtaining doc_id with complete examples
+  - Added production best practices
+
+- **[README.md](README.md)** - Main documentation improvements
+  - Added async processing warning in Knowledge Base section
+  - Added polling example for document completion
+  - Added link to Knowledge Base Async Guide
+  - Fixed documentation index link path
+
+- **[docs/internal/DOCUMENTATION.md](docs/internal/DOCUMENTATION.md)** - Updated documentation index
+  - Added Knowledge Base Async Guide to index
+  - Updated last modified date to 2025-10-07
+  - Added recent updates section
+
+### 🐛 Bug Fixes
+
+#### Documentation Corrections
+- Fixed incorrect installation commands showing alpha version with `--pre` flag
+- Corrected version number display from `0.2.1a1` to `0.2.1` across all docs
+- Fixed documentation index URL in README (moved to `docs/internal/`)
+
+### ⚠️ Important Notes
+
+#### Knowledge Base Document Upload
+- **Async Processing**: Document upload is asynchronous and returns a `Task` object
+- **No Immediate doc_id**: The response does NOT contain `doc_id` - it's available after processing completes (10-60 seconds)
+- **How to Get doc_id**:
+  1. Poll task status: `GET /tasks/{task_id}` and retrieve from `output.doc_id`
+  2. Query document list after waiting 10-30 seconds
+  3. Implement async callback pattern (production recommended)
+
+This clarification resolves confusion for developers integrating knowledge base features.
+
+---
+
 ## [0.2.1] - 2025-10-06 (Stable Release)
 
 ### 🎉 First Stable Release
