@@ -4,6 +4,18 @@ from typing import Optional, Dict, Any, List, Literal
 from datetime import datetime
 from pydantic import BaseModel, Field, field_validator
 
+# Import embedding models
+from nexusai.models.embedding import (
+    EmbeddingResponse,
+    EmbeddingBatchResponse,
+    EmbeddingModelListResponse,
+    EmbeddingHealthResponse,
+    EmbeddingObject,
+    EmbeddingModel,
+    TokenUsage as EmbeddingTokenUsage,
+    EmbeddingBatchInfo,
+)
+
 
 # Task models
 class Task(BaseModel):

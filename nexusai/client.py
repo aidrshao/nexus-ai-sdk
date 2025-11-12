@@ -77,6 +77,7 @@ class NexusAIClient:
         self._audio_resource = None
         self._files_resource = None
         self._knowledge_bases_resource = None
+        self._embeddings_resource = None
 
     @property
     def images(self):
@@ -131,6 +132,15 @@ class NexusAIClient:
 
             self._knowledge_bases_resource = KnowledgeBasesResource(self._internal_client)
         return self._knowledge_bases_resource
+
+    @property
+    def embeddings(self):
+        """Access text embedding resources."""
+        if self._embeddings_resource is None:
+            from nexusai.resources.embeddings import EmbeddingsResource
+
+            self._embeddings_resource = EmbeddingsResource(self._internal_client)
+        return self._embeddings_resource
 
     def close(self) -> None:
         """

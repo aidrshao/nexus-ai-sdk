@@ -1,7 +1,7 @@
 [tool.poetry]
 name = "keystone-ai"
-version = "0.2.2"
-description = "Python SDK for Nexus AI Platform - The keystone of your AI applications"
+version = "0.2.3"
+description = "Python SDK for Nexus AI Platform - Complete text embedding & RAG capabilities"
 authors = ["Nexus AI Team <support@nexus-ai.com>"]
 license = "MIT"
 readme = "README.md"

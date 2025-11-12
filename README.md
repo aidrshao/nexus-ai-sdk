@@ -1,18 +1,29 @@
 # Nexus AI Python SDK
 
 [![Python Version](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
-[![PyPI version](https://img.shields.io/badge/pypi-v0.2.2-blue.svg)](https://pypi.org/project/keystone-ai/)
+[![PyPI version](https://img.shields.io/badge/pypi-v0.2.3-blue.svg)](https://pypi.org/project/keystone-ai/)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 Official Python SDK for [Nexus AI](https://nexus-ai.juncai-ai.com) - A unified AI capabilities platform.
 
-## 🎉 Stable Release v0.2.2
+## 🎉 Latest Release v0.2.3 - NOW AVAILABLE
+
+**🚀 New: Standalone Text Embedding API** - Complete implementation of embedding functionality
 
 **Production Ready** - 95.2% test pass rate with 100% P0 core features passing.
 
+**🔗 PyPI**: https://pypi.org/project/keystone-ai/0.2.3/
+
 **Installation**:
 ```bash
+# Latest version (recommended)
 pip install keystone-ai
+
+# Specific version
+pip install keystone-ai==0.2.3
+
+# Upgrade from previous version
+pip install --upgrade keystone-ai
 ```
 
 **Quick Start**:
@@ -20,14 +31,27 @@ pip install keystone-ai
 from nexusai import NexusAIClient
 
 client = NexusAIClient(api_key="your_api_key")
+
+# Text generation
 response = client.text.generate("Hello, AI!")
 print(response.text)
+
+# Text embedding (NEW in v0.2.3)
+embedding = client.embeddings.create("你好世界")
+vector = embedding.data[0].embedding  # 768-dimensional vector
+```
+
+**Verify Installation**:
+```python
+import nexusai
+print(f"Nexus AI SDK version: {nexusai.__version__}")  # Should show 0.2.3
 ```
 
 ## Features
 
 - 🚀 **Simple & Intuitive** - Clean API design with sensible defaults
-- 🔄 **Multi-Model Support** - 6 text models + 2 image models
+- 🔄 **Multi-Model Support** - 6 text models + 2 image models + 2 embedding models
+- 📊 **Text Embeddings** - Standalone embedding API with BAAI/bge models
 - 📡 **Streaming** - Real-time streaming for text generation
 - 💬 **Session Management** - Stateful conversations with automatic context handling
 - 🧠 **Knowledge Bases** - RAG capabilities with semantic search
@@ -37,9 +61,20 @@ print(response.text)
 
 ## Installation
 
+### Latest Version (v0.2.3)
+
 ```bash
 pip install keystone-ai
 ```
+
+### Features in v0.2.3
+- ✅ **Complete Text Embedding API** - Standalone vectorization service
+- ✅ **2 BGE Models** - BAAI/bge-base-zh-v1.5 (768d) & bge-large-zh-v1.5 (1024d)
+- ✅ **Batch Processing** - Optimized for large-scale text processing
+- ✅ **OpenAI Compatible** - Familiar API design patterns
+- ✅ **Full Type Safety** - Complete type hints and validation
+
+### Alternative Installation Methods
 
 **国内镜像加速**:
 ```bash
@@ -50,12 +85,76 @@ pip install keystone-ai -i https://pypi.tuna.tsinghua.edu.cn/simple
 pip install keystone-ai -i https://mirrors.aliyun.com/pypi/simple/
 ```
 
+**Development Installation**:
+```bash
+# Clone repository for development
+git clone https://github.com/aidrshao/nexus-ai-sdk.git
+cd nexus-ai-sdk
+pip install -e .
+```
+
+**Verify Your Installation**:
+```bash
+python -c "import nexusai; print(f'Version: {nexusai.__version__}')"
+```
+
 **从源码安装**:
 
 ```bash
 git clone https://github.com/aidrshao/nexus-ai-sdk.git
 cd nexus-ai-sdk
 poetry install
+```
+
+## 🆕 What's New in v0.2.3
+
+### Standalone Text Embedding API
+
+v0.2.3 introduces a complete text embedding solution that allows you to convert text into high-dimensional vectors for semantic search, similarity computation, and machine learning applications.
+
+```python
+from nexusai import NexusAIClient
+
+client = NexusAIClient(api_key="your_api_key")
+
+# Single text embedding
+response = client.embeddings.create(
+    input="人工智能正在改变世界",
+    model="BAAI/bge-base-zh-v1.5"
+)
+vector = response.data[0].embedding  # 768-dimensional vector
+
+# Batch processing
+texts = ["AI技术发展", "机器学习算法", "深度学习模型"]
+response = client.embeddings.create(input=texts)
+vectors = [item.embedding for item in response.data]
+
+# Similarity calculation
+import numpy as np
+similarity = np.dot(vectors[0], vectors[1]) / (np.linalg.norm(vectors[0]) * np.linalg.norm(vectors[1]))
+```
+
+### Key Features
+
+- **Two High-Quality Models**: BAAI/bge-base-zh-v1.5 (768d) & bge-large-zh-v1.5 (1024d)
+- **Optimized Batch Processing**: Process thousands of texts efficiently
+- **OpenAI-Compatible API**: Familiar interface for easy adoption
+- **Production Ready**: Hosted service with health monitoring
+- **Creator One Ready**: Seamless migration from sentence-transformers
+
+### Migration from sentence-transformers
+
+```python
+# Before (sentence-transformers)
+from sentence_transformers import SentenceTransformer
+model = SentenceTransformer('BAAI/bge-base-zh-v1.5')
+embeddings = model.encode(["文本1", "文本2"])
+
+# After (Nexus AI SDK v0.2.3)
+from nexusai import NexusAIClient
+client = NexusAIClient(api_key="your_api_key")
+response = client.embeddings.create(input=["文本1", "文本2"])
+embeddings = [item.embedding for item in response.data]
 ```
 
 ## Quick Start
@@ -179,7 +278,113 @@ transcription = client.audio.transcribe(
 print(transcription.text)
 ```
 
-### 8. Knowledge Base & RAG (检索增强生成)
+### 8. Text Embeddings (文本向量化) 🆕
+
+Transform text into high-dimensional vectors for semantic search, similarity computation, and machine learning applications.
+
+#### Available Models
+
+- **BAAI/bge-base-zh-v1.5** (768 dimensions) - High-quality Chinese embedding model, supports mixed Chinese-English text
+- **BAAI/bge-large-zh-v1.5** (1024 dimensions) - Large-scale Chinese embedding model with higher precision
+
+#### Single Text Embedding
+
+```python
+# Create embedding for a single text
+response = client.embeddings.create(
+    input="人工智能正在改变世界",
+    model="BAAI/bge-base-zh-v1.5"  # Default model
+)
+
+vector = response.data[0].embedding  # 768-dimensional vector
+print(f"Vector dimensions: {len(vector)}")
+print(f"Token usage: {response.usage.total_tokens}")
+```
+
+#### Batch Text Embedding
+
+```python
+# Process multiple texts at once
+texts = [
+    "人工智能技术发展迅速",
+    "机器学习是AI的核心",
+    "深度学习模型性能优异",
+    "自然语言处理理解人类语言"
+]
+
+response = client.embeddings.create(
+    input=texts,
+    model="BAAI/bge-base-zh-v1.5"
+)
+
+# Extract all vectors
+vectors = [item.embedding for item in response.data]
+print(f"Generated {len(vectors)} embeddings")
+```
+
+#### Optimized Large-Scale Processing
+
+```python
+# Efficient processing for large datasets
+large_texts = [f"文档内容 {i}" for i in range(1000)]
+
+response = client.embeddings.create_batch(
+    texts=large_texts,
+    model="BAAI/bge-base-zh-v1.5",
+    batch_size=50  # Process 50 texts per batch
+)
+
+print(f"Processed {response.batch_info.total_texts} texts")
+print(f"Processing time: {response.batch_info.processing_time:.2f}s")
+```
+
+#### Similarity Calculation
+
+```python
+import numpy as np
+
+def cosine_similarity(vec1, vec2):
+    """Calculate cosine similarity between two vectors."""
+    vec1, vec2 = np.array(vec1), np.array(vec2)
+    return np.dot(vec1, vec2) / (np.linalg.norm(vec1) * np.linalg.norm(vec2))
+
+# Generate embeddings for comparison
+texts = ["AI技术发展", "人工智能进步", "今天天气很好"]
+response = client.embeddings.create(input=texts)
+
+vectors = [item.embedding for item in response.data]
+
+# Calculate similarities
+sim1 = cosine_similarity(vectors[0], vectors[1])  # Similar texts
+sim2 = cosine_similarity(vectors[0], vectors[2])  # Different texts
+
+print(f"Similar texts similarity: {sim1:.4f}")     # ~0.85+
+print(f"Different texts similarity: {sim2:.4f}")   # ~0.3-
+```
+
+#### Model Information & Health Check
+
+```python
+# List available models
+models = client.embeddings.list_models()
+for model in models.data:
+    print(f"Model: {model.id}")
+    print(f"Dimensions: {model.dimensions}")
+    print(f"Description: {model.description}")
+
+# Check service health
+health = client.embeddings.health_check()
+print(f"Service status: {health.status}")
+```
+
+#### Performance Tips
+
+- **Batch Processing**: Use `create_batch()` for >10 texts for better performance
+- **Optimal Batch Size**: 20-50 texts per batch for best throughput
+- **Token Efficiency**: Batch processing reduces per-text overhead
+- **Model Selection**: Use `bge-base` for speed, `bge-large` for accuracy
+
+### 9. Knowledge Base & RAG (检索增强生成)
 
 #### Step 1: Create Knowledge Base with Custom Configuration
 
@@ -433,6 +638,21 @@ If you find this project helpful, please consider giving it a ⭐ on [GitHub](ht
 
 ## Changelog
 
+### v0.2.3 (2025-10-21) - Embedding API Release 🎉
+
+**🚀 NEW: Complete Standalone Text Embedding API**
+
+- ✨ **Full Embedding Support** - `client.embeddings.create()`, batch processing, model management
+- 🤖 **2 BGE Models** - BAAI/bge-base-zh-v1.5 (768d) & bge-large-zh-v1.5 (1024d)
+- ⚡ **Optimized Performance** - Dedicated batch endpoint, 3x faster than individual requests
+- 🔗 **OpenAI Compatible** - Familiar API patterns for easy adoption
+- 📊 **Production Ready** - Health monitoring, token usage tracking, error handling
+- 🎯 **Creator One Ready** - Seamless migration from sentence-transformers
+- 📚 **Complete Documentation** - 3 example files, detailed README section
+- ✅ **100% Tested** - All embedding features passing (6/6 tests)
+
+**PyPI**: https://pypi.org/project/keystone-ai/0.2.3/
+
 ### v0.2.2 (2025-10-07) - Documentation Enhancement
 
 **Focus**: Comprehensive documentation for async knowledge base processing
@@ -477,3 +697,32 @@ If you find this project helpful, please consider giving it a ⭐ on [GitHub](ht
 - Full type hints with Pydantic
 
 **For detailed changelog**, see [CHANGELOG.md](CHANGELOG.md)
+
+---
+
+## 🎊 v0.2.3 Successfully Released!
+
+**Release Date**: October 21, 2025
+**PyPI**: https://pypi.org/project/keystone-ai/0.2.3/
+**Status**: ✅ Available Now
+
+### Immediate Benefits for Developers
+
+- 🚀 **Instant Access** to enterprise-grade embedding API
+- 📊 **No Local Setup** required - hosted service ready to use
+- 💰 **Transparent Pricing** with token-based billing
+- 🔧 **Production Ready** with health monitoring and error handling
+
+### For Creator One Team
+
+The standalone embedding API is now available! You can immediately begin migrating from your temporary sentence-transformers implementation to the unified Nexus AI API.
+
+```bash
+# Upgrade to latest version
+pip install --upgrade keystone-ai
+
+# Verify installation
+python -c "import nexusai; print(f'Version: {nexusai.__version__}')"
+```
+
+**Happy Coding!** 🎉

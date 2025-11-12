@@ -259,3 +259,7 @@ class StreamError(APIError):
     """
 
     pass
+
+
+# Alias for backward compatibility and convenience
+NexusAIError = APIError
