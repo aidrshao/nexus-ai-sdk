@@ -143,6 +143,6 @@ test_slow_*.py
 test_streaming.py
 
 # 文档
-PUBLIC_*.md
+
 accptance_*.md
 nexus-ai-sdk-*.md

@@ -47,7 +47,13 @@ class ImagesResource:
             size: Image size (e.g., "512x512", "1024x1024", "1920x1080").
                  Default: "1024x1024"
             quality: Image quality ("standard" or "hd"). Default: "standard"
-            **kwargs: Additional model configuration parameters
+            **kwargs: Additional model configuration parameters.
+                     For image-to-image (img2img), use:
+                     - file_id: File ID from uploaded image (recommended)
+                     - image_url: URL of the base image (alternative)
+                     - guidance_scale: Prompt adherence (1.0-20.0, default 5.5)
+                     - watermark: Add watermark (bool, default True)
+                     - seed: Random seed (int, -1 for random)
 
         Returns:
             Image object containing the generated image URL and metadata
@@ -63,26 +69,44 @@ class ImagesResource:
 
             client = NexusAIClient()
 
-            # Simple mode (省心模式) - uses defaults
+            # Text-to-Image (文本生成图像)
             image = client.images.generate("A beautiful sunset over mountains")
 
-            # Expert mode (专家模式) - specify provider and model
+            # Image-to-Image (图生图) - using file_id
+            file_meta = client.files.upload("photo.jpg")
             image = client.images.generate(
-                prompt="A futuristic city with flying cars",
-                provider="dmxapi",
-                model="gemini-2.5-flash-image",
-                size="1920x1080",
-                quality="hd"
+                prompt="Add a hat to the person",
+                file_id=file_meta.file_id,
+                guidance_scale=5.5,
+                size="1024x1024"
+            )
+
+            # Image-to-Image (图生图) - using URL
+            image = client.images.generate(
+                prompt="Convert to oil painting style",
+                image_url="https://example.com/photo.jpg",
+                guidance_scale=6.0,
+                size="1024x1024"
             )
 
             print(f"Image URL: {image.image_url}")
             print(f"Dimensions: {image.width}x{image.height}")
             ```
         """
+        # Build input object
+        input_data = {"prompt": prompt}
+
+        # Extract image-to-image parameters from kwargs
+        # These must go in 'input', not 'config'
+        if "file_id" in kwargs:
+            input_data["file_id"] = kwargs.pop("file_id")
+        if "image_url" in kwargs:
+            input_data["image_url"] = kwargs.pop("image_url")
+
         # Build request body
         request_body = {
             "task_type": TASK_TYPE_IMAGE_GENERATION,
-            "input": {"prompt": prompt},
+            "input": input_data,
         }
 
         # Add optional provider and model
@@ -92,6 +116,7 @@ class ImagesResource:
             request_body["model"] = model
 
         # Merge configuration parameters
+        # Remaining kwargs go into config
         config_params = {"size": size, "quality": quality, **kwargs}
         request_body["config"] = config_params
 
